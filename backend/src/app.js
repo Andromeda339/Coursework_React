@@ -11,32 +11,33 @@ const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
 
-
 const app = express();
 
-
+// Database
 connectDB();
 
-
+// Redis
 connectRedis();
 
+/* -------------------- CORS FIX -------------------- */
+app.use(cors({
+  origin: "http://localhost:5173",
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true
+}));
 
-app.use(cors(config.cors));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
-
 app.use('/api', routes);
-
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { display: none }',
   customSiteTitle: 'Online Library API Documentation',
 }));
-
 
 app.get('/', (req, res) => {
   res.json({
@@ -47,10 +48,8 @@ app.get('/', (req, res) => {
   });
 });
 
-
 app.use(notFoundHandler);
 app.use(errorHandler);
-
 
 const PORT = config.port;
 
@@ -64,7 +63,6 @@ const server = app.listen(PORT, () => {
   `);
 });
 
-
 process.on('unhandledRejection', (err) => {
   console.error('Unhandled Rejection:', err);
   server.close(() => {
@@ -73,4 +71,3 @@ process.on('unhandledRejection', (err) => {
 });
 
 module.exports = app;
-
