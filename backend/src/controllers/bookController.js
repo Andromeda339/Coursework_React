@@ -56,7 +56,7 @@ const searchBooks = asyncHandler(async (req, res) => {
 
 
 const getBooks = asyncHandler(async (req, res) => {
-  const { page, limit, category, language, q: query } = req.query;
+  const { page, limit, category, language, query } = req.query;
 
   const results = await bookService.searchBooks({
     query,

@@ -1,0 +1,27 @@
+{
+  "name": "online-library-main",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+  "dev": "concurrently \"npm run redis\" \"npm run backend\" \"npm run frontend\"",
+  "redis": "wsl redis-server",
+  "backend": "cd backend && npm start",
+  "frontend": "cd frontend && npm run dev"
+},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Andromeda339/Coursework_React.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Andromeda339/Coursework_React/issues"
+  },
+  "homepage": "https://github.com/Andromeda339/Coursework_React#readme",
+  "dependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

@@ -7,13 +7,16 @@ const API_BASE_URL = getApiUrl();
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
-    'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': 'true',
   },
 });
+console.log("API URL:", import.meta.env.VITE_API_URL);
 
 
 apiClient.interceptors.request.use(
   (config) => {
+    config.headers['ngrok-skip-browser-warning'] = 'true';
+
     try {
       const authData = localStorage.getItem('auth-storage');
       if (authData) {

@@ -74,5 +74,38 @@ process.on('SIGTERM', async () => {
   await disconnectRedis();
 });
 
-module.exports = { redisClient, connectRedis, disconnectRedis };
+const cache = {
+  async get(key) {
+    try {
+      const data = await redisClient.get(key);
+      return data ? JSON.parse(data) : null;
+    } catch (e) {
+      console.error("Redis GET error:", e.message);
+      return null;
+    }
+  },
+
+  async set(key, value, ttl) {
+    try {
+      await redisClient.set(key, JSON.stringify(value), 'EX', ttl);
+    } catch (e) {
+      console.error("Redis SET error:", e.message);
+    }
+  },
+
+  async del(key) {
+    try {
+      await redisClient.del(key);
+    } catch (e) {
+      console.error("Redis DEL error:", e.message);
+    }
+  }
+};
+
+module.exports = {
+  redisClient,
+  connectRedis,
+  disconnectRedis,
+  cache
+};
 

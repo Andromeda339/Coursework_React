@@ -71,15 +71,19 @@ class OpenLibraryService {
       }
 
 
-      let searchQuery;
-      if (searchParts.length > 0) {
+   // 🔥 ФІКС: OpenLibrary не приймає короткі запити і погано працює з AND
+let searchQuery = 'books';
+console.log('SEARCH QUERY:', searchQuery);
 
-        searchQuery = searchParts.join(' AND ');
-      } else {
+// якщо є нормальний пошуковий запит
+if (query && query.trim().length >= 3) {
+  searchQuery = query.trim();
+}
 
-        searchQuery = '*';
-      }
-
+// якщо нема query, але є фільтри
+else if (title || author || publisher) {
+  searchQuery = `${title || ''} ${author || ''} ${publisher || ''}`.trim();
+}
       params.append('q', searchQuery);
 
       const url = `${this.baseUrl}/search.json?${params.toString()}`;
@@ -120,10 +124,10 @@ class OpenLibraryService {
         }
       }
 
-      return {
-        total: books.length, 
-        books,
-      };
+     return {
+  total: response.data.numFound || books.length,
+  books,
+};
     } catch (error) {
       console.error('Open Library search error:', error.message);
       if (error.response) {
@@ -285,73 +289,48 @@ class OpenLibraryService {
   }
 
 
-  async getTrendingBooks(type = 'daily', limit = 10) {
-    try {
-      const response = await axios.get(
-        `${this.baseUrl}/trending/${type}.json?limit=${limit}`,
-        { timeout: 8000 }
-      );
+async getTrendingBooks(type = 'daily', limit = 10) {
+  try {
+    console.log("🔥 FALLBACK TRENDING SEARCH");
 
-      const works = response.data.works || [];
-      if (works.length === 0) {
-        return [];
-      }
+    const response = await axios.get(
+      `${this.baseUrl}/search.json?q=bestseller&limit=${limit}&fields=key,title,author_name,cover_i,first_publish_year,ratings_average,ratings_count`,
+      { timeout: 10000 }
+    );
 
+    const docs = response.data.docs || [];
 
-      const workKeys = works.map(work => work.key).filter(Boolean);
+    console.log("🔥 DOCS:", docs.length);
 
+    return docs.map((book) => ({
+      openLibraryId: book.key?.replace('/works/', ''),
+      title: book.title,
+      authors: book.author_name || [],
+      coverId: book.cover_i,
 
-      let ratingsMap = {};
-      if (workKeys.length > 0) {
-        try {
-          const keys = workKeys.map(key => `key:${key}`).join(' OR ');
-          const batchRatingResponse = await axios.get(
-            `${this.baseUrl}/search.json?q=(${keys})&fields=key,ratings_average,ratings_count&limit=${workKeys.length}`,
-            { timeout: 10000 }
-          );
+      coverUrl: book.cover_i
+        ? `${this.coversUrl}/b/id/${book.cover_i}-M.jpg`
+        : null,
 
-          if (batchRatingResponse.data.docs) {
-            batchRatingResponse.data.docs.forEach(doc => {
-              const key = doc.key;
-              if (key) {
-                ratingsMap[key] = {
-                  rating: doc.ratings_average ? Number(doc.ratings_average) : null,
-                  count: doc.ratings_count || 0,
-                };
-              }
-            });
-          }
-        } catch (batchError) {
-          console.warn('Batch ratings fetch failed for trending books:', batchError.message);
-        }
-      }
+      publishYear: book.first_publish_year,
 
+      openLibraryRating: book.ratings_average
+        ? Number(book.ratings_average)
+        : null,
 
-      const booksWithRatings = works.map((work) => {
-        const openLibraryId = work.key?.replace('/works/', '');
-        const ratings = ratingsMap[work.key] || { rating: null, count: 0 };
+      openLibraryRatingCount:
+        book.ratings_count || 0,
+    }));
 
-        return {
-          openLibraryId,
-          title: work.title,
-          authors: work.author_name || [],
-          coverId: work.cover_i,
-          coverUrl: work.cover_i 
-            ? `${this.coversUrl}/b/id/${work.cover_i}-M.jpg`
-            : null,
-          firstPublishYear: work.first_publish_year,
-          publishYear: work.first_publish_year,
-          openLibraryRating: ratings.rating,
-          openLibraryRatingCount: ratings.count,
-        };
-      });
+  } catch (error) {
+    console.error(
+      '❌ Open Library trending error:',
+      error.message
+    );
 
-      return booksWithRatings;
-    } catch (error) {
-      console.error('Open Library trending error:', error.message);
-      return [];
-    }
+    return [];
   }
+}
 
 
   async getBookRatings(olid, isbn = null) {

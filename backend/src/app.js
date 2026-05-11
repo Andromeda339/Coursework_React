@@ -1,8 +1,7 @@
+console.log("🔥 THIS FILE IS USED");
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
-
 const config = require('./config');
 const { connectDB } = require('./config/database');
 const { connectRedis } = require('./config/redis');
@@ -15,23 +14,32 @@ const app = express();
 
 // Database
 connectDB();
-
-// Redis
 connectRedis();
 
-/* -------------------- CORS FIX -------------------- */
-app.use(cors({
-  origin: "http://localhost:5173",
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true
-}));
+// 🔥 ЄДИНИЙ CORS — ТУТ
+app.use((req, res, next) => {
+  console.log("🔥 CORS HIT:", req.method, req.url);
 
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.header("Access-Control-Allow-Headers", "*");
+
+  if (req.method === "OPTIONS") {
+    console.log("🔥 PREFLIGHT OK");
+    return res.sendStatus(200);
+  }
+
+  next();
+});
+
+// BODY
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// STATIC
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
+// ROUTES
 app.use('/api', routes);
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
